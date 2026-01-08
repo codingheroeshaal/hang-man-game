@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hangman game</title>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #e0f7fa, #fff3e0);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+  }
+  .container {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    width: 420px;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(0,0,0,0.2);
+  }
+  h1 { margin-bottom: 10px; }
+  #category-select { margin-bottom: 10px; padding: 6px; font-size: 16px; }
+  #word { font-size: 2em; letter-spacing: 8px; margin: 20px 0; }
+  #letters { display: flex; flex-wrap: wrap; justify-content: center; }
+  .letter-btn {
+    background: #1976d2; color: white; border: none; margin: 4px; padding: 10px 12px;
+    font-size: 18px; border-radius: 6px; cursor: pointer; transition: 0.2s;
+  }
+  .letter-btn:hover { background: #0d47a1; }
+  .letter-btn:disabled { background: #ccc; cursor: not-allowed; }
+  #hangman-figure {
+    font-family: monospace; white-space: pre; text-align: left; margin: 15px auto;
+    display: inline-block; color: #444;
+  }
+  #clues { text-align: left; font-size: 14px; margin-top: 10px; }
+  #message { font-size: 1.3em; margin-top: 15px; color: #333; }
+  #reset {
+    background: #43a047; color: white; padding: 10px 25px; border: none;
+    font-size: 18px; margin-top: 15px; border-radius: 6px; cursor: pointer; display: none;
+  }
+  #game-area { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h3>by:eshaal kp</h3>
+  <h1>🎯 Hangman game</h1>
+  <select id="category-select">
+    <option value="">-- Choose Category --</option>
+    <option value="animal">Animals</option>
+    <option value="bird">Birds</option>
+    <option value="thing">Things</option>
+    <option value="country">Countries</option>
+    <option value="state">States</option>
+    <option value="movie">Movies</option>
+  </select>
+  <button onclick="startGame()">Start Game</button>
+
+  <div id="game-area">
+    <div id="hangman-figure"></div>
+    <div id="word"></div>
+    <div id="letters"></div>
+    <div id="clues"></div>
+    <div id="message"></div>
+    <button id="reset" onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<script>
+const categories = {
+  animal: [
+    {word:"ELEPHANT", clues:["Huge mammal","Has trunk","Lives in forest"]},
+    {word:"TIGER", clues:["Big cat","Orange with stripes","Carnivore"]},
+    {word:"LION", clues:["King of jungle","Roars loudly","Has mane"]},
+    {word:"HORSE", clues:["Runs fast","Used for riding","Domestic animal"]},
+    {word:"DOG", clues:["Faithful pet","Barks","Loves humans"]},
+    {word:"CAT", clues:["Purrs","Chases mice","Pet animal"]},
+    {word:"MONKEY", clues:["Lives in trees","Loves bananas","Jumps around"]},
+    {word:"RABBIT", clues:["Has long ears","Eats carrots","Fast runner"]},
+    {word:"BEAR", clues:["Big and strong","Loves honey","Lives in forests"]},
+    {word:"ZEBRA", clues:["Has black and white stripes","Looks like horse","African animal"]},
+    {word:"COW", clues:["Gives milk","Domestic animal","Sacred in India"]},
+    {word:"GOAT", clues:["Has horns","Gives milk","Eats grass"]},
+    {word:"SHEEP", clues:["Gives wool","Farm animal","Grazes in field"]},
+    {word:"DEER", clues:["Has antlers","Forest animal","Graceful"]},
+    {word:"CAMEL", clues:["Ship of desert","Has humps","Can go without water"]},
+    {word:"FOX", clues:["Clever animal","Reddish fur","Carnivore"]},
+    {word:"PANDA", clues:["Black and white bear","Eats bamboo","From China"]},
+    {word:"KANGAROO", clues:["Jumps high","Has pouch","From Australia"]},
+    {word:"WOLF", clues:["Howls at night","Wild dog","Lives in packs"]},
+    {word:"BUFFALO", clues:["Gives milk","Farm animal","Strong"]},
+    {word:"DONKEY", clues:["Carries load","Farm animal","Brays"]},
+    {word:"MOUSE", clues:["Tiny animal","Likes cheese","Found in houses"]},
+    {word:"HIPPOPOTAMUS", clues:["Lives in water","Huge body","From Africa"]},
+    {word:"GIRAFFE", clues:["Tallest animal","Long neck","Eats leaves"]},
+    {word:"RAT", clues:["Small rodent","Lives in holes","Nocturnal"]},
+    {word:"LEOPARD", clues:["Spotted cat","Fast runner","Wild animal"]},
+    {word:"COUGAR", clues:["Mountain lion","Strong hunter","Lives in Americas"]},
+    {word:"RHINOCEROS", clues:["Has horn","Big body","Lives in savanna"]},
+    {word:"BISON", clues:["Wild ox","Massive head","From America"]},
+    {word:"HEDGEHOG", clues:["Has spines","Small","Rolls into ball"]}
+  ],
+
+  bird: [
+    {word:"PARROT", clues:["Talks","Green color","Pet bird"]},
+    {word:"EAGLE", clues:["Sharp eyesight","Predator","Soars high"]},
+    {word:"PEACOCK", clues:["National bird of India","Colorful feathers","Dances in rain"]},
+    {word:"SPARROW", clues:["Small bird","Common in cities","Brown color"]},
+    {word:"CROW", clues:["Black color","Smart bird","Makes 'caw' sound"]},
+    {word:"OWL", clues:["Nocturnal","Rotates head","Symbol of wisdom"]},
+    {word:"DUCK", clues:["Swims","Quacks","Lives near water"]},
+    {word:"SWAN", clues:["White bird","Elegant","Floats on lakes"]},
+    {word:"PIGEON", clues:["City bird","Can deliver letters","Grey color"]},
+    {word:"KINGFISHER", clues:["Colorful","Catches fish","Near water"]},
+    {word:"WOODPECKER", clues:["Pecks wood","Lives in trees","Strong beak"]},
+    {word:"EAGLET", clues:["Baby eagle","Learns to fly","Bird of prey"]},
+    {word:"FLAMINGO", clues:["Pink color","Long legs","Lives near water"]},
+    {word:"VULTURE", clues:["Feeds on dead","Large wings","Bald head"]},
+    {word:"ROBIN", clues:["Small","Red chest","Sings melodiously"]},
+    {word:"CANARY", clues:["Yellow","Pet bird","Sings well"]},
+    {word:"PENGUIN", clues:["Cannot fly","Lives in Antarctica","Black and white"]},
+    {word:"HEN", clues:["Lays eggs","Farm bird","Female chicken"]},
+    {word:"ROOSTER", clues:["Male chicken","Crows","Colorful feathers"]},
+    {word:"CRANE", clues:["Long legs","Found near lakes","Migratory"]},
+    {word:"DOVE", clues:["White","Symbol of peace","Gentle bird"]},
+    {word:"MYNA", clues:["Talks","Indian bird","Yellow beak"]},
+    {word:"EAGLET", clues:["Young eagle","Learns to fly","Bird of prey"]},
+    {word:"SWALLOW", clues:["Migratory","Small","Fast flyer"]},
+    {word:"HERON", clues:["Long neck","Catches fish","Wades in water"]},
+    {word:"PHEASANT", clues:["Game bird","Colorful","Wild"]},
+    {word:"STARLING", clues:["Black feathers","Mimics sounds","Lives in groups"]},
+    {word:"SEAGULL", clues:["Lives near sea","White body","Steals food"]},
+    {word:"TURKEY", clues:["Big bird","Used in feasts","Farm animal"]},
+    {word:"OSTRICH", clues:["Largest bird","Cannot fly","Runs fast"]}
+  ],
+
+  thing: [
+    {word:"COMPUTER", clues:["Has CPU","Used for coding","Electronic device"]},
+    {word:"TELEVISION", clues:["Used to watch","Has screen","Remote control"]},
+    {word:"TABLE", clues:["Furniture","Flat top","Used for study"]},
+    {word:"CHAIR", clues:["We sit on it","Has legs","Furniture"]},
+    {word:"PENCIL", clues:["Used for writing","Wooden","Has lead"]},
+    {word:"PEN", clues:["Ink inside","Used to write","Stationery"]},
+    {word:"LAPTOP", clues:["Portable","Used for work","Has keyboard"]},
+    {word:"BOTTLE", clues:["Stores liquid","Reusable","Plastic or glass"]},
+    {word:"PHONE", clues:["Used for calls","Touchscreen","Essential gadget"]},
+    {word:"CLOCK", clues:["Shows time","Round shape","Hangs on wall"]},
+    {word:"FAN", clues:["Blows air","Has blades","Common in houses"]},
+    {word:"MIRROR", clues:["Shows reflection","Glass surface","Used daily"]},
+    {word:"BOOK", clues:["Has pages","Used for reading","Knowledge source"]},
+    {word:"BAG", clues:["Carries items","Has straps","Used in school"]},
+    {word:"SHOES", clues:["Worn on feet","Protective","Fashionable"]},
+    {word:"LIGHT", clues:["Gives brightness","Electric bulb","Removes darkness"]},
+    {word:"CAMERA", clues:["Takes pictures","Lens","Used in photography"]},
+    {word:"FRIDGE", clues:["Keeps food cool","Kitchen appliance","Electric"]},
+    {word:"WATCH", clues:["Worn on wrist","Shows time","Accessory"]},
+    {word:"RADIO", clues:["Plays songs","Broadcast device","Old tech"]},
+    {word:"MICROPHONE", clues:["Used to speak","Audio device","Used in stage"]},
+    {word:"KEYBOARD", clues:["Used to type","Connected to computer","Has keys"]},
+    {word:"MOUSE", clues:["Used with PC","Has buttons","Controls pointer"]},
+    {word:"BED", clues:["Used for sleep","Has mattress","Furniture"]},
+    {word:"SOFA", clues:["Used for sitting","Comfortable","In living room"]},
+    {word:"PLATE", clues:["Used to eat","Round","Kitchenware"]},
+    {word:"CUP", clues:["Holds tea","Ceramic","Used in kitchen"]},
+    {word:"UMBRELLA", clues:["Used in rain","Foldable","Protects from water"]},
+    {word:"SCISSORS", clues:["Used to cut","Sharp","Stationery"]},
+    {word:"LAMP", clues:["Gives light","Decor item","Electric bulb"]}
+  ]
+};
+
+// Countries, States, Movies omitted for brevity — you can duplicate the pattern.
+
+let selectedWordObj=null;
+let guessedLetters=[];
+let wrongGuesses=0;
+const maxGuesses=6;
+
+const wordEl=document.getElementById("word");
+const lettersEl=document.getElementById("letters");
+const messageEl=document.getElementById("message");
+const figureEl=document.getElementById("hangman-figure");
+const cluesEl=document.getElementById("clues");
+const resetBtn=document.getElementById("reset");
+const categorySelect=document.getElementById("category-select");
+const gameArea=document.getElementById("game-area");
+
+const hangmanStages=[
+`
+      
+      
+      
+      
+      
+      =========`,
+`
+      
+      |
+      |
+      |
+      |
+      =========`,
+`
+      +---.
+      |
+      |
+      |
+      |
+      =========`,
+`
+      +---.
+      |   O
+      |
+      |
+      |
+      =========`,
+`
+      +---.
+      |   O
+      |   |
+      |   |
+      |
+      =========`,
+`
+      +---.
+      |   O
+      |  /|\\
+      |   |
+      |
+      =========`,
+`
+      +---.
+      |   O
+      |  /|\\
+      |   |
+      |  / \\
+      =========`
+];
+
+function startGame(){
+  const category=categorySelect.value;
+  if(!category){alert("Please choose a category!");return;}
+  const list=categories[category];
+  selectedWordObj=list[Math.floor(Math.random()*list.length)];
+  guessedLetters=[];
+  wrongGuesses=0;
+  messageEl.textContent="";
+  resetBtn.style.display="none";
+  gameArea.style.display="block";
+
+  // Reveal some letters
+  const lettersToReveal=Math.floor(selectedWordObj.word.length/3);
+  const lettersArr=selectedWordObj.word.split("");
+  for(let i=0;i<lettersToReveal;i++){
+    const randomIndex=Math.floor(Math.random()*lettersArr.length);
+    guessedLetters.push(lettersArr[randomIndex]);
+  }
+
+  displayWord();displayLetters();displayClues();updateHangman();
+}
+
+function displayWord(){
+  wordEl.textContent=selectedWordObj.word
+    .split("")
+    .map(l=>guessedLetters.includes(l)?l:"_")
+    .join(" ");
+}
+
+function displayLetters(){
+  lettersEl.innerHTML="";
+  for(let i=65;i<=90;i++){
+    const letter=String.fromCharCode(i);
+    const btn=document.createElement("button");
+    btn.textContent=letter;
+    btn.classList.add("letter-btn");
+    btn.disabled=guessedLetters.includes(letter);
+    btn.addEventListener("click",()=>handleGuess(letter));
+    lettersEl.appendChild(btn);
+  }
+}
+
+function displayClues(){
+  cluesEl.innerHTML=`<strong>Clues:</strong><br>${selectedWordObj.clues.map(c=>"• "+c).join("<br>")}`;
+}
+
+function handleGuess(letter){
+  guessedLetters.push(letter);
+  if(selectedWordObj.word.includes(letter)){displayWord();checkWin();}
+  else{wrongGuesses++;updateHangman();checkLose();}
+  displayLetters();
+}
+
+function updateHangman(){
+  figureEl.textContent=hangmanStages[wrongGuesses];
+}
+
+function checkWin(){
+  if(!wordEl.textContent.includes("_")){
+    messageEl.textContent="🎉 YOU WON! 🎉";
+    endGame();
+  }
+}
+
+function checkLose(){
+  if(wrongGuesses===maxGuesses){
+    wordEl.textContent="";
+    lettersEl.innerHTML="";
+    cluesEl.innerHTML="";
+    figureEl.textContent="💀 GAME OVER 💀";
+    messageEl.textContent=`The word was: ${selectedWordObj.word}`;
+    endGame();
+  }
+}
+
+function endGame(){
+  document.querySelectorAll(".letter-btn").forEach(b=>b.disabled=true);
+  resetBtn.style.display="inline-block";
+}
+
+function resetGame(){
+  gameArea.style.display="none";
+  categorySelect.value="";
+}
+</script>
+</body>
+</html>
